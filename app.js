@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var MIN_PER_KM = 1.73;
-  var DATA = [], IMG_BASE = "", base = { label: "서울 명동", lat: 37.56364715, lng: 126.98493322 };
+  var DATA = [], DONGS = null, dongsLoading = null, IMG_BASE = "", base = { label: "서울 명동", lat: 37.56364715, lng: 126.98493322 };
   var band = "all", textQ = "";
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -88,7 +88,7 @@
     if (!hits.length) return null;
     var lat = 0, lng = 0;
     hits.forEach(function (r) { lat += r.lat; lng += r.lng; });
-    return { label: q, lat: lat / hits.length, lng: lng / hits.length, count: hits.length };
+    return { label: q, region: hits[0].r, lat: lat / hits.length, lng: lng / hits.length, count: hits.length };
   }
   function setBand(b) {
     band = b;
@@ -99,22 +99,55 @@
   }
   function uniq(key) { var out = []; DATA.forEach(function (r) { if (out.indexOf(r[key]) < 0) out.push(r[key]); }); return out; }
 
-  function wire() {
-    $("searchForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var q = $("q").value.trim();
-      if (!q) { textQ = ""; render(); return; }
-      var dong = findDong(q);
-      if (dong) {
-        base = { label: dong.label, lat: dong.lat, lng: dong.lng };
-        textQ = ""; $("q").value = ""; setBand("60");
-        $("notice").textContent = dong.label + " 기준으로 바꿨어요. 차로 1시간 이내 맛집부터 보여드립니다.";
+  /* 동네 좌표표(법정동 5천여 곳)는 처음 검색할 때 한 번만 불러온다. 못 불러와도 맛집 주소 기반 검색은 동작 */
+  function loadDongs() {
+    if (DONGS) return Promise.resolve(DONGS);
+    if (!dongsLoading) {
+      dongsLoading = fetch("data/dongs.json").then(function (r) { if (!r.ok) throw 0; return r.json(); })
+        .then(function (j) { DONGS = j; return j; }).catch(function () { dongsLoading = null; return []; });
+    }
+    return dongsLoading;
+  }
+  function useBase(b, label) {
+    base = { label: label || b.label, lat: b.lat, lng: b.lng };
+    textQ = ""; $("q").value = ""; setBand("60"); $("choices").hidden = true; $("choices").innerHTML = "";
+    $("notice").textContent = base.label + " 기준으로 바꿨어요. 차로 1시간 이내 맛집부터 보여드립니다.";
+    render();
+  }
+  function search() {
+    var q = $("q").value.trim();
+    $("choices").hidden = true;
+    if (!q) { textQ = ""; render(); return; }
+    loadDongs().then(function (dongs) {
+      var res = window.IPResolve.resolve(dongs, q, 8);
+      var words = q.split(/\s+/), place = findDong(words[words.length - 1]);   /* 좌표표에 없는 동(예: 서울 명동)은 등록된 맛집 주소로 */
+      if (place) place.label = q;
+      if (res.status === "ok") { useBase(res.base); return; }
+      if (res.status === "many" && place && words.length === 1) {
+        res.options.unshift({ label: place.region + " " + q + " (등록 맛집 기준)", sido: "", lat: place.lat, lng: place.lng });
+      }
+      if (res.status === "many") {
+        textQ = ""; render();
+        $("notice").textContent = "‘" + q + "’ 동네가 " + res.total + "곳 있어요. 시·구를 골라 주세요(또는 ‘시흥 배곧동’처럼 시·구를 앞에 쓰세요).";
+        $("choices").innerHTML = res.options.map(function (o, i) { return '<button type="button" class="chip" data-i="' + i + '">' + esc((o.sido ? o.sido + " " : "") + o.label) + "</button>"; }).join("");
+        $("choices").hidden = false;
+        $("choices").onclick = function (ev) {
+          var t = ev.target; if (t && t.dataset && t.dataset.i != null) useBase(res.options[+t.dataset.i]);
+        };
+        return;
+      }
+      if (place) {
+        useBase(place);
       } else {
         textQ = q; setBand("all");
-        $("notice").textContent = "등록된 맛집 주소에서 ‘" + q + "’ 동네를 찾지 못해, 이름·메뉴로 검색한 결과예요. 기준 동네는 " + base.label + " 그대로입니다.";
+        $("notice").textContent = "‘" + q + "’ 동네를 찾지 못해, 맛집 이름·메뉴로 검색한 결과예요(동 이름만 써 보세요. 예: 배곧동). 기준 동네는 " + base.label + " 그대로입니다.";
+        render();
       }
-      render();
     });
+  }
+
+  function wire() {
+    $("searchForm").addEventListener("submit", function (e) { e.preventDefault(); search(); });
     $("q").addEventListener("input", function () { if (!$("q").value.trim()) { textQ = ""; render(); } });
     document.querySelectorAll(".chip").forEach(function (ch) {
       ch.addEventListener("click", function () { $("q").value = ch.dataset.dong; $("searchForm").dispatchEvent(new Event("submit", { cancelable: true })); });
@@ -139,6 +172,7 @@
     var withMenu = DATA.filter(function (r) { return r.m && r.m.length; }).length;
     $("sub").innerHTML = "동네에서 찾거나, 여행하면서 볼 수 있게 정리한 맛집 " + DATA.length + "곳입니다.<br>기준 동네를 바꾸면 차로 30분·1시간 이내 맛집이 다시 계산돼요.";
     $("foot").innerHTML = "거리와 운전 시간은 기준 동네에서 직선거리로 계산한 추정값이라 실제 길찾기와 다를 수 있습니다.<br>" +
+      "동네 좌표: 행정안전부 법정동 코드·국토지리정보원 브이월드 경계 중심점(공공누리 제1유형, swuhalee/korea-regions-with-coords 가공)이며 동 전체의 대략적 중심입니다.<br>" +
       "사진·평점·대표 메뉴·주소는 " + esc(j.source || "") + "이며, 확인되지 않은 항목은 ‘미확인’으로 표시했습니다. " +
       DATA.length + "곳 중 사진이 확인된 곳 " + withPhoto + "곳, 평점 " + withRate + "곳, 대표 메뉴 " + withMenu + "곳이며, 나머지는 ‘미확인’입니다. 없는 정보를 임의로 채우지 않았어요.";
     fill("region", uniq("r")); fill("cuisine", uniq("c"));

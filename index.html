@@ -19,17 +19,19 @@
 
 <section class="panel" aria-label="맛집 검색">
 <form class="searchrow" id="searchForm">
-<input id="q" type="search" autocomplete="off" placeholder="ㅇㅇ동까지만 쓰세요 (예: 학익동) · 맛집 이름도 돼요" aria-label="동네 또는 맛집 이름 검색">
+<input id="q" type="search" autocomplete="off" placeholder="ㅇㅇ동까지만 쓰세요 (예: 배곧동, 학익동) · 맛집 이름도 돼요" aria-label="동네 또는 맛집 이름 검색">
 <button class="btn-primary" type="submit">이 동네로 보기</button>
 </form>
 <div class="quick"><span>바로 보기</span>
-<button class="chip" data-dong="명동">명동</button>
+<button class="chip" data-dong="서울 명동">서울 명동</button>
 <button class="chip" data-dong="학익동">인천 학익동</button>
+<button class="chip" data-dong="시흥 배곧동">시흥 배곧동</button>
 <button class="chip" data-dong="대야동">시흥 대야동</button>
 <button class="chip" data-dong="청계동">의왕 청계동</button>
 <button class="chip" data-dong="부평동">인천 부평동</button>
 <button class="chip" data-dong="북성동">인천 북성동</button>
 </div>
+<div class="quick" id="choices" hidden></div>
 <div class="basebar">
 <span>현재 기준 <b id="baseLabel">서울 명동</b></span>
 <span class="notice" id="notice">동네 이름을 넣으면 그 동네 기준으로 거리 구간을 다시 계산합니다.</span>
@@ -58,6 +60,7 @@
 
 <footer id="foot"></footer>
 </main>
+<script src="resolve.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
