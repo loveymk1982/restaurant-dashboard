@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="기준 동네를 바꾸면 차로 30분·1시간 이내 맛집이 다시 계산되는 이슈앤픽 맛집 검색입니다.">
+<link rel="icon" href="data:,">
+<title>이슈앤픽 맛집 지도 — 여행지별 맛집 검색</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+<header>
+<h1>여행지별 맛집 검색</h1>
+<p class="sub" id="sub">동네에서 찾거나, 여행하면서 볼 수 있게 정리한 맛집입니다.
+기준 동네를 바꾸면 차로 30분·1시간 이내 맛집이 다시 계산돼요.</p>
+</header>
+
+<section class="panel" aria-label="맛집 검색">
+<form class="searchrow" id="searchForm">
+<input id="q" type="search" autocomplete="off" placeholder="ㅇㅇ동까지만 쓰세요 (예: 학익동) · 맛집 이름도 돼요" aria-label="동네 또는 맛집 이름 검색">
+<button class="btn-primary" type="submit">이 동네로 보기</button>
+</form>
+<div class="quick"><span>바로 보기</span>
+<button class="chip" data-dong="명동">명동</button>
+<button class="chip" data-dong="학익동">인천 학익동</button>
+<button class="chip" data-dong="대야동">시흥 대야동</button>
+<button class="chip" data-dong="청계동">의왕 청계동</button>
+<button class="chip" data-dong="부평동">인천 부평동</button>
+<button class="chip" data-dong="북성동">인천 북성동</button>
+</div>
+<div class="basebar">
+<span>현재 기준 <b id="baseLabel">서울 명동</b></span>
+<span class="notice" id="notice">동네 이름을 넣으면 그 동네 기준으로 거리 구간을 다시 계산합니다.</span>
+</div>
+</section>
+
+<nav class="filters" aria-label="거리 구간과 정렬">
+<button class="pill" data-band="all" aria-pressed="true">전체<small id="cAll">54곳</small></button>
+<button class="pill" data-band="30" aria-pressed="false">차로 30분 이내<small id="c30">12곳</small></button>
+<button class="pill" data-band="60" aria-pressed="false">차로 1시간 이내<small id="c60">29곳</small></button>
+<button class="pill" data-band="far" aria-pressed="false">그 밖 전국<small id="cFar">25곳</small></button>
+<div class="selects">
+<select id="region" aria-label="지역 선택"><option value="">모든 지역</option></select>
+<select id="cuisine" aria-label="음식 종류 선택"><option value="">모든 음식</option></select>
+<select id="sort" aria-label="정렬">
+<option value="near">가까운 순</option>
+<option value="rate">평점 높은 순</option>
+<option value="review">리뷰 많은 순</option>
+</select>
+</div>
+</nav>
+
+<p class="count" id="count"><b>서울 명동</b> 기준 · 전체 · <b>54곳</b></p>
+<section class="grid" id="grid"></section>
+<p class="empty" id="empty" hidden>조건에 맞는 맛집이 없어요. 거리 구간이나 필터를 바꿔 보세요.</p>
+
+<footer id="foot"></footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

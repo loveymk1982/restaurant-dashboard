@@ -1,1 +1,7 @@
-# restaurant-dashboard
+# 이슈앤픽 맛집 검색
+
+블로그 글(https://issueandpick.blogspot.com/2026/12/3011.html)에 iframe으로 붙이는 정적 앱. 지도 API·키 없음.
+
+- `data/places.json`: 54곳(MY FOOD ATLAS 검증 목록 / Meta 장소 데이터 2026-12-17 확인분). 미확인은 화면에 '미확인'으로 표시.
+- 거리·시간은 기준 동네에서 직선거리 × 1.73분/km 추정값.
+- 원본 소스·테스트는 비공개 저장소 blog-automation의 `restaurant-dashboard/`에서 관리하고 이 저장소로 복사합니다.
