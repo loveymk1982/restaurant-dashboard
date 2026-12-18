@@ -22,6 +22,7 @@ import re
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 from datetime import date
 from pathlib import Path
@@ -115,8 +116,16 @@ def fetch_page(key: str, area_code: str, page: int, rows: int = 1000) -> dict:
     }
     url = API_URL + "?" + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={"User-Agent": "issueandpick-restaurant-sync"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    last = None
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=90) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            last = e
+            if attempt < 4:
+                time.sleep(2 ** attempt * 3)
+    raise last
 
 
 def fetch_area(key: str, area_code: str, fetch=fetch_page) -> list[dict]:
