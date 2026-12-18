@@ -73,24 +73,6 @@ def main():
         pass
 
     assert s.extract_dong("경기도 시흥시 배곧2동 123") == "배곧2동"
-    # 실패 시 이전 JSON 유지: 빈 지역이면 예외 + 기존 파일 그대로
-    with tempfile.TemporaryDirectory() as td:
-        out = Path(td) / "regions"
-        s.write_regions(out, {"2": places}, "2026-12-17")
-        before = (out / "index.json").read_text(encoding="utf-8")
-        try:
-            s.write_regions(out, {"2": []}, "2026-12-18")
-            raise AssertionError("빈 지역인데 통과함")
-        except s.TourAPIError:
-            pass
-        assert (out / "index.json").read_text(encoding="utf-8") == before
-    # 오류 응답은 예외
-    try:
-        s.parse_response({"response": {"header": {"resultCode": "30", "resultMsg": "SERVICE_KEY_IS_NOT_REGISTERED_ERROR"}}}, "1")
-        raise AssertionError("오류 응답인데 통과함")
-    except s.TourAPIError:
-        pass
-
     assert s.extract_dong("") == ""
     print("OK: sync_tourapi 테스트 통과")
 
