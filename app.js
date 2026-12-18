@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var MIN_PER_KM = 1.73;
-  var DATA = [], DONGS = null, dongsLoading = null, IMG_BASE = "", base = { label: "서울 명동", lat: 37.56364715, lng: 126.98493322 };
+  var DATA = [], DONGS = null, dongsLoading = null, IMG_BASE = "", CURATED = 0, base = { label: "시흥 배곧동", lat: 37.37243219, lng: 126.72450135 };
   var band = "all", textQ = "";
   function $(id) { return document.getElementById(id); }
   function esc(s) {
@@ -53,18 +53,22 @@
     list.sort(function (a, b) {
       if (sort === "rate") return (b.rt || -1) - (a.rt || -1) || drive(a).km - drive(b).km;
       if (sort === "review") return (b.rv || -1) - (a.rv || -1) || drive(a).km - drive(b).km;
-      return drive(a).km - drive(b).km;
+      return drive(a).km - drive(b).km || (a.src === "tourapi") - (b.src === "tourapi");
     });
+    var totalList = list.length;
+    if (list.length > 120) list = list.slice(0, 120);
     var bandLabel = { all: "전체", "30": "차로 30분 이내", "60": "차로 1시간 이내", far: "1시간 넘는 전국" }[band];
     $("count").innerHTML = "<b>" + esc(base.label) + "</b> 기준 · " + bandLabel + " · <b>" + list.length + "곳</b>" +
-      (textQ ? " · ‘" + esc(textQ) + "’ 검색 결과" : "");
+      (textQ ? " · ‘" + esc(textQ) + "’ 검색 결과" : "") +
+      (totalList > list.length ? " · 가까운 " + list.length + "곳만 표시" : "");
     $("empty").hidden = list.length > 0;
     $("grid").innerHTML = list.map(function (r) {
       var d = drive(r);
       var dist = d.min <= 60 ? ("약 " + d.min + "분 · " + d.km.toFixed(0) + "km") : (d.km.toFixed(0) + "km");
       var rate = r.rt ? ("★ " + r.rt.toFixed(1) + (r.rv ? " (" + r.rv.toLocaleString() + ")" : "")) : "평점 미확인";
       var nophoto = '<div class="nophoto"><span class="big">' + esc(r.c) + '</span><span class="small">사진 미확인</span></div>';
-      var photo = r.img ? '<img src="' + esc(IMG_BASE + r.img) + '" alt="' + esc(r.n) + ' 사진" loading="lazy">' : nophoto;
+      var imgUrl = r.img ? (/^https?:\/\//.test(r.img) ? r.img : IMG_BASE + r.img) : "";
+      var photo = imgUrl ? '<img src="' + esc(imgUrl) + '" alt="' + esc(r.n) + ' 사진" loading="lazy">' : nophoto;
       var menus = (r.m && r.m.length)
         ? r.m.map(function (m) { return '<span class="menu">' + esc(m) + "</span>"; }).join("")
         : '<span class="menu none">대표 메뉴 미확인</span>';
@@ -165,18 +169,49 @@
     }, true);
   }
 
-  function init(j) {
-    DATA = j.places || []; IMG_BASE = j.img_base || "";
+  function keyOf(r) { return r.n.replace(/\s+/g, "") + "|" + r.lat.toFixed(3) + "|" + r.lng.toFixed(3); }
+  function mergePlaces(extra) {
+    var seen = {};
+    DATA.forEach(function (r) { seen[keyOf(r)] = 1; });
+    extra.forEach(function (r) { if (!seen[keyOf(r)]) { seen[keyOf(r)] = 1; DATA.push(r); } });
+  }
+  function refreshMeta() {
     var withPhoto = DATA.filter(function (r) { return r.img; }).length;
     var withRate = DATA.filter(function (r) { return r.rt; }).length;
     var withMenu = DATA.filter(function (r) { return r.m && r.m.length; }).length;
-    $("sub").innerHTML = "동네에서 찾거나, 여행하면서 볼 수 있게 정리한 맛집 " + DATA.length + "곳입니다.<br>기준 동네를 바꾸면 차로 30분·1시간 이내 맛집이 다시 계산돼요.";
+    $("sub").innerHTML = "동네에서 찾거나, 여행하면서 볼 수 있게 정리한 맛집 " + DATA.length.toLocaleString() + "곳입니다.<br>기준 동네를 바꾸면 차로 30분·1시간 이내 맛집이 다시 계산돼요.";
     $("foot").innerHTML = "거리와 운전 시간은 기준 동네에서 직선거리로 계산한 추정값이라 실제 길찾기와 다를 수 있습니다.<br>" +
       "동네 좌표: 행정안전부 법정동 코드·국토지리정보원 브이월드 경계 중심점(공공누리 제1유형, swuhalee/korea-regions-with-coords 가공)이며 동 전체의 대략적 중심입니다.<br>" +
-      "사진·평점·대표 메뉴·주소는 " + esc(j.source || "") + "이며, 확인되지 않은 항목은 ‘미확인’으로 표시했습니다. " +
-      DATA.length + "곳 중 사진이 확인된 곳 " + withPhoto + "곳, 평점 " + withRate + "곳, 대표 메뉴 " + withMenu + "곳이며, 나머지는 ‘미확인’입니다. 없는 정보를 임의로 채우지 않았어요.";
-    fill("region", uniq("r")); fill("cuisine", uniq("c"));
+      "확인된 맛집 " + CURATED + "곳은 사진·평점·대표 메뉴까지 정리했고, 전국 맛집 기본 정보(이름·주소·좌표·전화·사진)는 한국관광공사 TourAPI 국문 관광정보 서비스에서 가져옵니다. " +
+      "확인되지 않은 항목은 ‘미확인’으로 표시했습니다. 전체 " + DATA.length.toLocaleString() + "곳 중 사진이 확인된 곳 " + withPhoto.toLocaleString() +
+      "곳, 평점 " + withRate + "곳, 대표 메뉴 " + withMenu + "곳이며, 없는 정보를 임의로 채우지 않았어요.";
+    ["region", "cuisine"].forEach(function (id) {
+      var sel = $(id), cur = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      fill(id, uniq(id === "region" ? "r" : "c").filter(Boolean).sort());
+      sel.value = cur;
+    });
+  }
+  function loadRegions() {
+    /* 전국 데이터(data/regions/)가 있으면 병합, 없거나 비어 있으면 큐레이션만으로 동작 */
+    return fetch("data/regions/index.json", { cache: "no-cache" })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (man) {
+        return Promise.all((man.regions || []).map(function (rg) {
+          return fetch("data/regions/" + rg.file, { cache: "no-cache" })
+            .then(function (r) { return r.ok ? r.json() : { places: [] }; })
+            .then(function (j) { mergePlaces(j.places || []); })
+            .catch(function () {});
+        }));
+      })
+      .then(function () { refreshMeta(); render(); })
+      .catch(function () {});
+  }
+  function init(j) {
+    DATA = j.places || []; IMG_BASE = j.img_base || ""; CURATED = DATA.length;
+    refreshMeta();
     wire(); render();
+    loadRegions();
   }
 
   fetch("data/places.json", { cache: "no-cache" }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(init).catch(function () {
