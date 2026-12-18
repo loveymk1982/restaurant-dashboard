@@ -1,0 +1,109 @@
+{
+ "asof": "2026-12-18",
+ "source": "한국관광공사 TourAPI 국문 관광정보 서비스",
+ "total": 463,
+ "regions": [
+  {
+   "code": "1",
+   "name": "서울",
+   "file": "1.json",
+   "count": 62
+  },
+  {
+   "code": "2",
+   "name": "인천",
+   "file": "2.json",
+   "count": 9
+  },
+  {
+   "code": "3",
+   "name": "대전",
+   "file": "3.json",
+   "count": 5
+  },
+  {
+   "code": "4",
+   "name": "대구",
+   "file": "4.json",
+   "count": 13
+  },
+  {
+   "code": "5",
+   "name": "광주",
+   "file": "5.json",
+   "count": 3
+  },
+  {
+   "code": "6",
+   "name": "부산",
+   "file": "6.json",
+   "count": 17
+  },
+  {
+   "code": "7",
+   "name": "울산",
+   "file": "7.json",
+   "count": 3
+  },
+  {
+   "code": "8",
+   "name": "세종",
+   "file": "8.json",
+   "count": 2
+  },
+  {
+   "code": "31",
+   "name": "경기",
+   "file": "31.json",
+   "count": 75
+  },
+  {
+   "code": "32",
+   "name": "강원",
+   "file": "32.json",
+   "count": 35
+  },
+  {
+   "code": "33",
+   "name": "충청",
+   "file": "33.json",
+   "count": 8
+  },
+  {
+   "code": "34",
+   "name": "충청",
+   "file": "34.json",
+   "count": 16
+  },
+  {
+   "code": "35",
+   "name": "경상",
+   "file": "35.json",
+   "count": 60
+  },
+  {
+   "code": "36",
+   "name": "경상",
+   "file": "36.json",
+   "count": 103
+  },
+  {
+   "code": "37",
+   "name": "전라",
+   "file": "37.json",
+   "count": 17
+  },
+  {
+   "code": "38",
+   "name": "전라",
+   "file": "38.json",
+   "count": 9
+  },
+  {
+   "code": "39",
+   "name": "제주",
+   "file": "39.json",
+   "count": 26
+  }
+ ]
+}
