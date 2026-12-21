@@ -1,19 +1,19 @@
 {
- "asof": "2026-12-18",
+ "asof": "2026-12-21",
  "source": "한국관광공사 TourAPI 국문 관광정보 서비스",
- "total": 463,
+ "total": 428,
  "regions": [
   {
    "code": "1",
    "name": "서울",
    "file": "1.json",
-   "count": 62
+   "count": 55
   },
   {
    "code": "2",
    "name": "인천",
    "file": "2.json",
-   "count": 9
+   "count": 8
   },
   {
    "code": "3",
@@ -55,7 +55,7 @@
    "code": "31",
    "name": "경기",
    "file": "31.json",
-   "count": 75
+   "count": 66
   },
   {
    "code": "32",
@@ -67,19 +67,19 @@
    "code": "33",
    "name": "충청",
    "file": "33.json",
-   "count": 8
+   "count": 1
   },
   {
    "code": "34",
    "name": "충청",
    "file": "34.json",
-   "count": 16
+   "count": 7
   },
   {
    "code": "35",
    "name": "경상",
    "file": "35.json",
-   "count": 60
+   "count": 58
   },
   {
    "code": "36",
