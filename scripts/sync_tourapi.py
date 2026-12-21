@@ -192,6 +192,67 @@ def write_regions(out_dir: Path, by_area: dict[str, list[dict]], asof: str) -> d
         if tmp.exists():
             shutil.rmtree(tmp)
 
+def load_existing_region(out_dir: Path, area_code: str) -> list[dict]:
+    """기존에 저장된 지역 JSON(data/regions/<code>.json)에서 장소 목록을 읽는다. 없으면 빈 리스트."""
+    path = out_dir / f"{area_code}.json"
+    if not path.exists():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        places = data.get("places")
+        return places if isinstance(places, list) else []
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def sync_all_areas(
+    key: str,
+    out_dir: Path,
+    areas: dict[str, str] | None = None,
+    fetch=fetch_page,
+) -> tuple[dict[str, list[dict]], list[str]]:
+    """전국 지역을 순회 동기화한다.
+
+    - 개별 지역이 0건을 반환하거나 일시 오류가 나면 기존 지역 JSON이 있을 때 해당 지역만 기존 데이터로 유지한다.
+    - 단, 신규 성공 지역이 전체의 절반 미만이면 API 키 오류·전체 장애로 간주해 예외를 던져 전체 데이터를 보호한다.
+    """
+    target_areas = areas or AREA_NAMES
+    by_area: dict[str, list[dict]] = {}
+    fallback_areas: list[str] = []
+    fresh_ok = 0
+
+    for code, name in target_areas.items():
+        err_reason = ""
+        got: list[dict] = []
+        try:
+            got = fetch_area(key, code, fetch=fetch)
+            if not got:
+                err_reason = "0건 반환"
+        except Exception as exc:  # noqa: BLE001
+            err_reason = str(exc)
+
+        if got:
+            by_area[code] = got
+            fresh_ok += 1
+            print(code, name, len(got))
+            continue
+
+        prev = load_existing_region(out_dir, code)
+        if prev:
+            by_area[code] = prev
+            fallback_areas.append(code)
+            print(f"[WARN] {code} {name}: {err_reason} → 기존 데이터 {len(prev)}건 유지", file=sys.stderr)
+        else:
+            raise TourAPIError(f"지역 {code}({name}) 실패({err_reason}) 및 기존 백업 없음")
+
+    min_fresh = max(1, (len(target_areas) + 1) // 2)
+    if fresh_ok < min_fresh:
+        raise TourAPIError(
+            f"신규 성공 지역 부족({fresh_ok}/{len(target_areas)}, 폴백 {fallback_areas}) — 전체 장애로 판단해 중단"
+        )
+    return by_area, fallback_areas
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/regions")
@@ -201,16 +262,16 @@ def main() -> int:
         print("TOUR_API_KEY 환경변수가 없습니다. 공공데이터포털에서 키를 발급해 설정하세요.",
               file=sys.stderr)
         return 2
-    # 전부 받아 검증한 뒤에만 쓴다 — 중간 실패 시 이전 JSON 그대로 유지
+    out_dir = Path(args.out)
+    # 전부 받아 검증한 뒤에만 쓴다 — 개별 지역 0건/오류는 기존 지역 유지, 전체 장애 시 이전 JSON 보존
     try:
-        by_area = {}
-        for code in AREA_NAMES:
-            by_area[code] = fetch_area(key, code)
-            print(code, AREA_NAMES[code], len(by_area[code]))
-        manifest = write_regions(Path(args.out), by_area, date.today().isoformat())
+        by_area, fallback_areas = sync_all_areas(key, out_dir)
+        manifest = write_regions(out_dir, by_area, date.today().isoformat())
     except Exception as e:  # noqa: BLE001 - 실패 사유만 알리고 기존 데이터 보존
         print(f"동기화 실패, 이전 데이터 유지: {e}", file=sys.stderr)
         return 1
+    if fallback_areas:
+        print("fallback_preserved", ",".join(fallback_areas))
     print("total", manifest["total"])
     return 0
 
